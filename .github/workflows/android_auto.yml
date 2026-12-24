@@ -22,7 +22,7 @@ jobs:
           distribution: temurin
           java-version: 17
 
-            - name: Print Android SDK
+      - name: Print Android SDK
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME"
           echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
@@ -60,7 +60,7 @@ jobs:
         run: |
           cd ecom-admin-web/android/app
           python3 - <<'PY'
-          import re, pathlib
+          import pathlib
           p = pathlib.Path('build.gradle')
           s = p.read_text()
           if 'keystore.properties' not in s:
