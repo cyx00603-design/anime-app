@@ -1,6 +1,6 @@
 import axios from 'axios'
 
-const baseURL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8080'
+const baseURL = 'http://110.42.218.182'
 
 export const http = axios.create({
   baseURL,
