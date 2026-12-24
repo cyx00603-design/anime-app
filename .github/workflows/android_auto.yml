@@ -47,7 +47,7 @@ jobs:
       - name: Write keystore.properties
         run: |
           cat > ecom-admin-web/android/keystore.properties <<EOF
-          storeFile=../app/ecomadmin.keystore
+          storeFile=app/ecomadmin.keystore
           storePassword=android123
           keyAlias=ecomadmin
           keyPassword=android123
@@ -57,32 +57,32 @@ jobs:
         run: |
           cd ecom-admin-web/android/app
           python3 - <<'PY'
-          import pathlib
+          import pathlib, re
           p = pathlib.Path('build.gradle')
           s = p.read_text()
 
-          if 'keystorePropertiesFile' not in s:
-              s = s.replace("android {", """def keystorePropertiesFile = rootProject.file("keystore.properties")
+          s = re.sub(r"signingConfigs\s*\{.*?\n\s*\}\s*\n", "", s, flags=re.S)
+          s = re.sub(r"^\s*signingConfig[^\n]*\n", "", s, flags=re.M)
+          s = re.sub(r"def keystorePropertiesFile[\s\S]*?android\s*\{", "android {", s)
+
+          inject = '''def keystorePropertiesFile = rootProject.file("keystore.properties")
           def keystoreProperties = new Properties()
           if (keystorePropertiesFile.exists()) {
               keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
           }
-          android {""", 1)
 
-          if 'signingConfigs' not in s:
-              s = s.replace("buildTypes {", """signingConfigs {
-              release {
-                  storeFile file(keystoreProperties['storeFile'])
-                  storePassword keystoreProperties['storePassword']
-                  keyAlias keystoreProperties['keyAlias']
-                  keyPassword keystoreProperties['keyPassword']
+          android {
+              signingConfigs {
+                  release {
+                      storeFile file(keystoreProperties['storeFile'])
+                      storePassword keystoreProperties['storePassword']
+                      keyAlias keystoreProperties['keyAlias']
+                      keyPassword keystoreProperties['keyPassword']
+                  }
               }
-          }
-          buildTypes {""", 1)
-
-          if 'signingConfig signingConfigs.release' not in s:
-              s = s.replace("release {", """release {
-                  signingConfig signingConfigs.release""", 1)
+          '''
+          s = s.replace("android {", inject, 1)
+          s = s.replace("release {", "release {\n            signingConfig signingConfigs.release", 1)
 
           p.write_text(s)
           PY
