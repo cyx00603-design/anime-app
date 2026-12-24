@@ -53,25 +53,29 @@ jobs:
           keyPassword=android123
           EOF
 
-      - name: Patch build.gradle signing
+      - name: Write clean app/build.gradle
         run: |
-          cd ecom-admin-web/android/app
-          python3 - <<'PY'
-          import pathlib, re
-          p = pathlib.Path('build.gradle')
-          s = p.read_text()
+          cat > ecom-admin-web/android/app/build.gradle <<'EOF'
+          apply plugin: 'com.android.application'
 
-          s = re.sub(r"signingConfigs\s*\{.*?\n\s*\}\s*\n", "", s, flags=re.S)
-          s = re.sub(r"^\s*signingConfig[^\n]*\n", "", s, flags=re.M)
-          s = re.sub(r"def keystorePropertiesFile[\s\S]*?android\s*\{", "android {", s)
-
-          inject = '''def keystorePropertiesFile = rootProject.file("keystore.properties")
+          def keystorePropertiesFile = rootProject.file("keystore.properties")
           def keystoreProperties = new Properties()
           if (keystorePropertiesFile.exists()) {
               keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
           }
 
           android {
+              namespace "com.example.animeapp"
+              compileSdk 34
+
+              defaultConfig {
+                  applicationId "com.example.animeapp"
+                  minSdk 22
+                  targetSdk 34
+                  versionCode 1
+                  versionName "1.0.0"
+              }
+
               signingConfigs {
                   release {
                       storeFile file(keystoreProperties['storeFile'])
@@ -80,12 +84,34 @@ jobs:
                       keyPassword keystoreProperties['keyPassword']
                   }
               }
-          '''
-          s = s.replace("android {", inject, 1)
-          s = s.replace("release {", "release {\n            signingConfig signingConfigs.release", 1)
 
-          p.write_text(s)
-          PY
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.release
+                      minifyEnabled false
+                      shrinkResources false
+                      proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+                  }
+              }
+
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          }
+
+          repositories {
+              google()
+              mavenCentral()
+          }
+
+          dependencies {
+              implementation project(':capacitor-android')
+              implementation 'androidx.appcompat:appcompat:1.6.1'
+              implementation 'androidx.coordinatorlayout:coordinatorlayout:1.2.0'
+              implementation 'androidx.core:core-splashscreen:1.0.1'
+          }
+          EOF
 
       - name: Build release APK
         working-directory: ecom-admin-web/android
