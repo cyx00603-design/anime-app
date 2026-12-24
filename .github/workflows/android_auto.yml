@@ -36,7 +36,7 @@ jobs:
 
       - name: Generate keystore
         run: |
-          cd ecom-admin-web/android/app
+          cd ecom-admin-web/android
           keytool -genkeypair -v \
             -keystore ecomadmin.keystore \
             -alias ecomadmin \
@@ -46,8 +46,9 @@ jobs:
 
       - name: Write keystore.properties
         run: |
-          cat > ecom-admin-web/android/keystore.properties <<EOF
-          storeFile=app/ecomadmin.keystore
+          cd ecom-admin-web/android
+          cat > keystore.properties <<'EOF'
+          storeFile=ecomadmin.keystore
           storePassword=android123
           keyAlias=ecomadmin
           keyPassword=android123
