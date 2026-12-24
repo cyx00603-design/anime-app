@@ -28,6 +28,8 @@ jobs:
 
       - name: Build web
         working-directory: ecom-admin-web
+        env:
+          VITE_API_BASE_URL: http://110.42.218.182
         run: |
           npm install
           npm run build
@@ -97,6 +99,17 @@ jobs:
               implementation 'androidx.core:core-splashscreen:1.0.1'
           }
           EOF
+
+      - name: Allow cleartext http
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path('ecom-admin-web/android/app/src/main/AndroidManifest.xml')
+          s = p.read_text()
+          if 'usesCleartextTraffic' not in s:
+              s = s.replace('<application ', '<application android:usesCleartextTraffic="true" ', 1)
+          p.write_text(s)
+          PY
 
       - name: Build release APK
         working-directory: ecom-admin-web/android
